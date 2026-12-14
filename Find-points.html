@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Find points on a graph</title>
+<meta name="claude:search" content="Interactive maths practice on reading points from straight-line graphs. Students enter a name, follow an animated walkthrough, answer 12 multiple-choice questions and get a score summary.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3fb;--card:#fff;--ink:#14213d;--blue:#2756d6;--line:#e4485d;--trace:#c77800;--grid:#c3d2ee;--ok:#13795b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1830;--card:#18233f;--ink:#e9eefc;--blue:#8aabff;--line:#ff7a8a;--trace:#ffc14d;--grid:#32446e;--ok:#5fd3ac}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1830;--card:#18233f;--ink:#e9eefc;--blue:#8aabff;--line:#ff7a8a;--trace:#ffc14d;--grid:#32446e;--ok:#5fd3ac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 18px}h1,h2{font-family:"Bricolage Grotesque",Georgia,sans-serif;line-height:1.08;margin:0 0 14px}h1{font-size:clamp(2.2rem,6vw,4.2rem)}h2{font-size:1.7rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center}@media(max-width:720px){.two{grid-template-columns:1fr}}
+#start{min-height:80vh;align-content:center}#start h1+p{font-size:1.2rem;max-width:34ch}#moves{grid-column:1/-1;margin-top:8vh}#moves ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:0;list-style-position:inside}#moves li{background:var(--card);border-top:6px solid var(--trace);border-radius:6px;padding:18px}@media(max-width:480px){#name,#begin{width:100%;margin-bottom:8px}}
+[hidden]{display:none!important}.card{background:var(--card);border-radius:18px;padding:22px}
+button,input{font:inherit;color:inherit;border:2px solid var(--blue);border-radius:10px;padding:11px 16px;background:var(--card)}button{cursor:pointer}.go{background:var(--blue);color:var(--card);font-weight:700}
+:focus-visible{outline:3px solid var(--trace);outline-offset:3px}button:disabled{cursor:default}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.opts .r{border-color:var(--ok);background:var(--ok);color:var(--card)}.opts .w{border-color:var(--line);border-style:dashed}
+svg{width:100%;max-width:440px;display:block;margin:auto;fill:var(--ink);font-size:11px}
+.draw{stroke-dasharray:100;animation:d 1.2s ease both}@keyframes d{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+#hero{position:relative;aspect-ratio:1}#hero>*{position:absolute;inset:0;width:100%;height:100%}
+#bar{height:8px;background:var(--grid);border-radius:4px;margin-bottom:16px}#bar i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .4s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<section id="start" class="two"><div>
+<h1>Read any point on a line graph</h1>
+<p>Start with the number you know, meet the line, and read your answer. Practise on 12 real situations.</p>
+<label for="name">Your name</label><br><input id="name" autocomplete="name" maxlength="40"> <button class="go" id="begin">Start practice</button>
+<p id="err" role="alert"></p></div><div id="hero" aria-hidden="true"><div id="poster"></div></div>
+<div id="moves"><h2>Three moves solve every problem</h2><ol><li><b>Find what you know</b> on its axis. Check the axis title first.</li><li><b>Go to the line</b>, straight across or straight up.</li><li><b>Turn to the other axis</b> and read the value.</li></ol><p>You’ll meet running practice, goldfish tanks, potatoes for dinner, snowy roads and more.</p></div></section>
+<section id="learn" hidden><h2>Warm-up: trace the path</h2><div class="two"><div id="lg"></div><div class="card"><p id="lt" aria-live="polite"></p><div id="lo" class="opts"></div><button class="go" id="ln" hidden>Next</button></div></div></section>
+<section id="quiz" hidden><div id="bar"><i></i></div><h2 id="qh"></h2><div class="two"><div id="qg"></div><div class="card"><p id="qt"></p><div id="qo" class="opts"></div><p id="fb" aria-live="polite"></p><button class="go" id="qn" hidden>Next problem</button></div></div></section>
+<section id="end" hidden class="card"><h2 id="eh" tabindex="-1"></h2><p id="ep"></p><ol id="el"></ol><button class="go" id="again">Practise again</button></section>
+</main><script>
+const $=i=>document.getElementById(i);
+// b = start value, m = rise per step, a = axis that is given, v = given value
+const Q=[
+["Emily’s running distance depends on track practices. How many practices to run 8 miles?","Practices","Distance (miles)",6,.2,"y",8,[9,7,8,10],10," practices"],
+["Olivia’s running distance depends on track practices. How many practices to run 5 miles?","Practices","Distance (miles)",4,1/6,"y",5,[5,6,4,8],6," practices"],
+["A dealership gets money back on extra cars. Each step across is 10 cars. How much is saved at 50 additional cars?","Additional cars (tens)","Money saved ($)",2,.8,"x",5,[4,5,6,8],6," dollars"],
+["A goldfish’s size is related to its tank. In a 5 cm tank, how big will it grow?","Goldfish size (mm)","Tank size (cm)",3,1,"y",5,[2,5,8,3],2," mm"],
+["How many practices must Mason attend to run 2 miles?","Practices","Distance (miles)",0,2/3,"y",2,[2,1,3,4],3," practices"],
+["Noah’s hair length depends on years since a haircut. How long is it after 6 years?","Length (inches)","Years",5,.125,"y",6,[6,8,5,7],8," inches"],
+["Ashley has 8 dinner guests. How many pounds of potatoes does she need?","Potatoes (pounds)","Guests",4,.8,"y",8,[5,3,2,6],5," lbs"],
+["A project takes 7 days. How many workers were on site?","Workers","Days",0,1,"y",7,[6,7,8,5],7," workers"],
+["There are 4 species of non-predatory fish. How many types of predators are there?","Predators","Non-predatory species",1,1,"y",4,[4,5,2,3],3," predators"],
+["A computer’s tasks depend on RAM. Each step across is 10 GB. How many more tasks for 30 more GB?","Additional RAM (tens of GB)","Tasks",0,7/3,"x",3,[3,7,9,5],7," tasks"],
+["A goldfish is in a 3 cm tank. How big will it grow?","Goldfish size (mm)","Tank size (cm)",1,.4,"y",3,[7,5,3,6],5," mm"],
+["Edmonton buys sand for snowy roads. Each step across is 10 inches. What is the graph’s sand value at 50 inches?","Extra snow (tens of inches)","Tons of sand",2,.6,"x",5,[3,6,5,8],5," tons"]];
+const X=n=>40+n*26,Y=n=>300-n*26;
+const seg=(x1,y1,x2,y2,c,cl='')=>`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="var(--${c})" stroke-width="${c=='grid'?1:4}" ${cl?`class="${cl}" pathLength="100"`:''}/>`;
+function graph(q,step=0){const[,xl,yl,b,m,a,v]=q,e=Math.min(10,(10-b)/m);let s='';
+for(let i=0;i<=11;i++){s+=seg(i,0,i,11,'grid')+seg(0,i,11,i,'grid');if(i)s+=`<text x="${X(i)}" y="316" text-anchor="middle">${i}</text><text x="32" y="${Y(i)+4}" text-anchor="end">${i}</text>`}
+s+=seg(0,0,11,0,'ink')+seg(0,0,0,11,'ink')+seg(0,b,e,b+m*e,'line','draw');
+const px=a=='x'?v:(v-b)/m,py=a=='x'?b+m*v:v,c=a=='x'?[px,0]:[0,py],end=a=='x'?[0,py]:[px,0];
+if(step>0)s+=`<circle cx="${X(c[0])}" cy="${Y(c[1])}" r="7" fill="var(--trace)"/>`;
+if(step>1)s+=seg(...c,px,py,'trace','draw')+`<circle cx="${X(px)}" cy="${Y(py)}" r="6" fill="var(--trace)"/>`;
+if(step>2)s+=seg(px,py,...end,'trace','draw')+`<circle cx="${X(end[0])}" cy="${Y(end[1])}" r="7" fill="var(--ok)"/>`;
+return`<svg viewBox="0 0 336 340" role="img" aria-label="${yl} against ${xl}. Straight line from (0, ${b}) to (${+e.toFixed(1)}, ${+(b+m*e).toFixed(1)}).">${s}<text x="185" y="336" text-anchor="middle">${xl}</text><text transform="translate(10 160) rotate(-90)" text-anchor="middle">${yl}</text></svg>`}
+function options(box,list,unit,ans,done){box.innerHTML='';list.forEach(n=>{const k=document.createElement('button');k.textContent=n+unit;k.dataset.n=n;k.onclick=()=>{[...box.children].forEach(o=>{o.disabled=true;if(+o.dataset.n==ans){o.className='r';o.textContent='✓ '+o.textContent}});if(n!=ans){k.className='w';k.textContent='✗ '+k.textContent}done(n)};box.append(k)})}
+const show=id=>{['start','learn','quiz','end'].forEach(s=>$(s).hidden=s!=id);scrollTo(0,0)};
+// Warm-up
+const A=["","Practices","Miles",2,.5,"y",5],B=["","Hours","Dollars",1,2,"x",4];
+const L=[[A,0,"A graph pairs two quantities. Read both axis titles first: practices go across, miles go up. Which axis has the number you already know if the question asks about 5 miles?"],
+[A,1,"Move 1. Find the known value. Start at 5 on the miles (up) axis."],[A,2,"Move 2. Travel straight across until you hit the line."],[A,3,"Move 3. Drop straight down and read the other axis: 6 practices."],
+[B,1,"Your turn, the other direction. You know 4 hours. Where do you go from 4?",["Up to the line, then left","Right to the line, then down","Along the bottom only","Up to the top of the grid"],0],
+[B,3,"Up from 4 hours, then left: 9 dollars. Known value, to the line, to the other axis. You’re ready."]];
+let l=0;function learn(){const[g,st,t,o]=L[l];$('lg').innerHTML=graph(g,st);$('lt').textContent=t;$('lo').innerHTML='';$('ln').hidden=!!o;$('ln').textContent=l==L.length-1?'Start the 12 problems':'Next';
+if(o)o.forEach((x,i)=>{const k=document.createElement('button');k.textContent=x;k.onclick=()=>{if(i){k.className='w';$('lt').textContent='Not that way. 4 hours is on the bottom axis, so head up to the line first.'}else{l++;learn();$('ln').focus()}};$('lo').append(k)})}
+$('ln').onclick=()=>{if(++l<L.length)learn();else{show('quiz');ask()}};
+// Quiz
+let i=0,log=[];
+function ask(){const q=Q[i];$('qh').textContent=`Problem ${i+1} of ${Q.length}`;$('bar').firstChild.style.width=i/Q.length*100+'%';$('qt').textContent=q[0];$('qg').innerHTML=graph(q);$('fb').textContent='';$('qn').hidden=true;$('qn').textContent=i==11?'See my summary':'Next problem';
+options($('qo'),q[7],q[9],q[8],n=>{const[,xl,yl,,,a,v,,ans,u]=q,ok=n==ans;log.push([ok,n+u,ans+u]);$('qg').innerHTML=graph(q,3);
+$('fb').textContent=`${ok?'Correct!':'Not quite.'} Start at ${v} on “${a=='x'?xl:yl}”, go to the line, then turn to the “${a=='x'?yl:xl}” axis and read ${ans}.`;$('qn').hidden=false;$('qn').focus()})}
+$('qn').onclick=()=>{if(++i<Q.length){ask();scrollTo(0,0)}else finish()};
+function finish(){const s=log.filter(r=>r[0]).length;show('end');$('eh').textContent=`${$('name').value.trim()}, you scored ${s} out of 12`;$('ep').textContent=`${Math.round(s/.12)}%. `+(s>10?'Excellent graph reading.':s>7?'Good work. Check the ones you missed below.':'Redo the warm-up, saying each of the three moves aloud.');
+$('el').innerHTML=log.map(r=>`<li>${r[0]?'✓ '+r[1]:'✗ You chose '+r[1]+'; correct answer '+r[2]}</li>`).join('');$('eh').focus()}
+$('begin').onclick=()=>{if(!$('name').value.trim()){$('err').textContent='Enter your name to start.';$('name').focus();return}show('learn');l=0;learn()};
+$('name').onkeydown=e=>{if(e.key=='Enter')$('begin').click()};
+$('again').onclick=()=>{i=0;log=[];l=0;show('learn');learn()};
+$('poster').innerHTML=graph(A,3);
+// 3D hero: desktop only, after text and poster have painted
+if(matchMedia('(min-width:900px) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>{try{three()}catch(e){}};document.head.append(s)},100));
+function three(){const h=$('hero'),r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(h.clientWidth,h.clientHeight);r.shadowMap.enabled=true;
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,100),g=new THREE.Group();cam.position.z=21;const d=new THREE.DirectionalLight(0xffffff,.55);d.position.set(-5,7,12);d.castShadow=true;d.shadow.mapSize.set(1024,1024);sc.add(g,d,new THREE.HemisphereLight(0xffffff,0x445577,.75));
+const add=(geo,c,x,y,z,rough=.3)=>{const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:.1}));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+const board=add(new THREE.BoxGeometry(11.6,11.6,.3),getComputedStyle(document.body).getPropertyValue('--card').trim(),.3,.3,-.5,.9);board.receiveShadow=true;board.castShadow=false;
+for(let k=0;k<=11;k++){add(new THREE.BoxGeometry(.03,11,.03),0x9db3e3,k-5,.5,-.3);add(new THREE.BoxGeometry(11,.03,.03),0x9db3e3,.5,k-5,-.3)}
+add(new THREE.BoxGeometry(11,.14,.14),0x2756d6,.5,-5,0);add(new THREE.BoxGeometry(.14,11,.14),0x2756d6,-5,.5,0);
+// a rod that grows from point a to point b
+const rod=(a,b,c,w)=>{const m=add(new THREE.CylinderGeometry(w,w,1,16),c,0,0,.6),dx=b[0]-a[0],dy=b[1]-a[1];m.rotation.z=Math.atan2(-dx,dy);return k=>{m.visible=k>0;m.scale.y=Math.max(Math.hypot(dx,dy)*k,.01);m.position.set(a[0]+dx*k/2,a[1]+dy*k/2,.6)}};
+const parts=[rod([-5,-3],[5,2],0xe4485d,.17),rod([-5,0],[1,0],0xffab1f,.11),rod([1,0],[1,-5],0xffab1f,.11)];
+const dots=[[-5,0,0xffab1f],[1,0,0xffab1f],[1,-5,0x1fa87a]].map(([x,y,c])=>add(new THREE.SphereGeometry(.38,28,20),c,x,y,.6));
+let t0,raf=0,tx=0,ty=0;
+const frame=n=>{t0??=n;const t=(n-t0)/800;parts.forEach((p,i)=>p(Math.min(Math.max(t-i,0),1)));dots.forEach((o,i)=>o.visible=t>=i+1);g.rotation.y+=(tx-.22-g.rotation.y)*.06;g.rotation.x+=(ty-.05-g.rotation.x)*.06;r.render(sc,cam);raf=requestAnimationFrame(frame)};
+const move=e=>{tx=(e.clientX/innerWidth-.5)*.35;ty=(e.clientY/innerHeight-.5)*.22},size=()=>r.setSize(h.clientWidth||1,h.clientHeight||1);addEventListener('pointermove',move);addEventListener('resize',size);
+const stop=()=>{cancelAnimationFrame(raf);raf=0};
+const io=new IntersectionObserver(es=>{if(!es.at(-1).isIntersecting)stop();else if(!raf){size();raf=requestAnimationFrame(frame)}});
+let gone=false;const restore=()=>{if(gone)return;gone=true;stop();io.disconnect();removeEventListener('pointermove',move);removeEventListener('resize',size);g.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});d.shadow.map?.dispose();r.dispose();r.domElement.remove();$('poster').hidden=false};
+r.domElement.addEventListener('webglcontextlost',restore);addEventListener('pagehide',restore,{once:true});
+h.append(r.domElement);$('poster').hidden=true;io.observe(h)}
+</script></body></html>
